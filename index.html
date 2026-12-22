@@ -1329,6 +1329,11 @@ html .strip-x{overflow-y:hidden!important;padding-top:10px!important;padding-bot
 
   
   function zh(){var n=new Date();try{var p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Zurich",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(n),r={};p.forEach(function(x){r[x.type]=parseInt(x.value,10);});if(r.year&&r.month&&r.day){return {y:r.year,m:r.month,d:r.day,h:r.hour%24,mi:r.minute};}}catch(e){}return {y:n.getFullYear(),m:n.getMonth()+1,d:n.getDate(),h:n.getHours(),mi:n.getMinutes()};}
+/* 25., 26.12., 1. und 2.1.: Zeiten auf Anfrage; 24. und 31.12. gewohnte Zeiten */
+var JRZ=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Zurich'}));
+function JRA(k){var x=new Date(JRZ.getFullYear(),JRZ.getMonth(),JRZ.getDate()+k);return ['12.25','12.26','1.1','1.2'].indexOf((x.getMonth()+1)+'.'+x.getDate())>=0}
+function JRD(d){return JRA((d-JRZ.getDay()+7)%7)}
+var JRF=JRZ.getMonth()===11&&JRZ.getDate()>17||JRZ.getMonth()===0&&JRZ.getDate()<3;
   var ZZ=zh(),d=new Date(ZZ.y,ZZ.m-1,ZZ.d).getDay();
   var tiles=document.querySelectorAll(".tile[data-days]");
   for(var k=0;k<tiles.length;k++){
@@ -1346,10 +1351,17 @@ html .strip-x{overflow-y:hidden!important;padding-top:10px!important;padding-bot
     var r=timeOf(n);if(!r){return;}
     for(var q=0;q<dbs.length;q++){var on=dbs[q].getAttribute("data-d")===String(n);dbs[q].setAttribute("aria-pressed",on?"true":"false");dbs[q].parentNode.classList.toggle("d-sel",on);}
     for(var q2=0;q2<tiles.length;q2++){tiles[q2].classList.toggle("is-sel",tiles[q2]===r.tile);}
-    if(pd2&&pt&&pick){pd2.textContent=DN[n]+(n===d?", heute":"")+" ";pt.textContent=r.txt;pick.classList.toggle("zu",r.tile.classList.contains("off"));}
+    if(pd2&&pt&&pick){pd2.textContent=DN[n]+(n===d?", heute":"")+" ";pt.textContent=JRD(n)&&!r.tile.classList.contains("off")?"Zeiten auf Anfrage":r.txt;pick.classList.toggle("zu",r.tile.classList.contains("off"));}
   }
   for(var q3=0;q3<dbs.length;q3++){dbs[q3].addEventListener("click",function(){choose(parseInt(this.getAttribute("data-d"),10));});}
   choose(d);
+  if(JRF){var jk=document.querySelector('.tk-h');if(jk){jk.insertAdjacentHTML('beforeend','<span>25./26.12., 1./2.1. auf Anfrage</span>');}}
+  for(var jr=0;jr<tiles.length;jr++){
+    var jt=tiles[jr].querySelector('.time'),jd=tiles[jr].getAttribute('data-days');
+    if(!jt||tiles[jr].classList.contains('off')){continue;}
+    if(jd==='6'){if(JRD(6)){jt.textContent='auf Anfrage';}continue;}
+    for(var jn=1;jn<6;jn++){if(JRD(jn)){jt.insertAdjacentHTML('afterend','<p class="time" style="font-size:15px;margin-top:6px">'+DN[jn].slice(0,2)+' auf Anfrage</p>');}}
+  }
 
   
   for(var q4=0;q4<tiles.length;q4++){(function(t){var ds2=t.getAttribute("data-days");if(ds2.indexOf(" ")>-1){return;}t.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".dbtn")){return;}choose(parseInt(ds2,10));});})(tiles[q4]);}
@@ -1366,8 +1378,9 @@ html .strip-x{overflow-y:hidden!important;padding-top:10px!important;padding-bot
     function isFT(x){return !!FT[x.getFullYear()+"-"+ds(x)];}
     var HRS={1:[9,18.5],2:[9,18.5],3:[9,18.5],4:[9,18.5],5:[9,18.5],6:[8,16]},hh=Z.h+Z.mi/60,o=HRS[d];
     function two(x){var h=Math.floor(x),m=Math.round((x-h)*60);return (h<10?"0":"")+h+":"+(m<10?"0":"")+m;}
-    function nextOpen(){for(var n=1;n<9;n++){var x=plus(now,n),w=x.getDay();if(HRS[w]&&!isFT(x)){return (n===1?"Morgen":DN[w])+" ab "+two(HRS[w][0]);}}return "";}
-    if(isFT(now)){var no=nextOpen();ht.textContent=no?"Feiertag · "+no:"Öffnungszeiten";hl.classList.add("zu");}
+    function nextOpen(){for(var n=1;n<9;n++){var x=plus(now,n),w=x.getDay();if(HRS[w]&&JRA(n)){return (n===1?"Morgen":DN[w])+" Zeiten auf Anfrage";}if(HRS[w]&&!isFT(x)){return (n===1?"Morgen":DN[w])+" ab "+two(HRS[w][0]);}}return "";}
+    if(o&&JRA(0)){ht.textContent="Heute Zeiten auf Anfrage";hl.classList.add("zu");}
+    else if(isFT(now)){var no=nextOpen();ht.textContent=no?"Feiertag · "+no:"Öffnungszeiten";hl.classList.add("zu");}
     else if(o&&hh<o[0]){ht.textContent="Heute ab "+two(o[0])+" geöffnet";}
     else if(o&&hh<o[1]){ht.textContent="Jetzt geöffnet bis "+two(o[1]);}
     else{ht.textContent="Geschlossen · "+nextOpen();hl.classList.add("zu");}
